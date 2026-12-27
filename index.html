@@ -1,0 +1,537 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عجلة الحظ - Viva Gifts & Handmaid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at top, #fff1f2, #fce7f3, #f3e8ff);
+            color: #4a044e;
+            overflow-x: hidden;
+        }
+        .wheel-shadow {
+            box-shadow: 0 0 40px rgba(225, 29, 72, 0.25), 0 10px 25px rgba(131, 24, 67, 0.15);
+        }
+        .pointer-shadow {
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4));
+        }
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(236, 72, 153, 0.5); }
+            50% { transform: scale(1.03); box-shadow: 0 0 35px rgba(217, 119, 6, 0.6); }
+        }
+        .spin-btn-anim {
+            animation: pulse-glow 2s infinite;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #fce7f3; }
+        ::-webkit-scrollbar-thumb { background: #e11d48; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-4 sm:p-6">
+
+    <header class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-pink-200 shadow-sm">
+        <div class="flex items-center gap-3">
+            <img id="headerLogo" src="70804.png" onerror="this.src='https://placehold.co/80x80/e11d48/ffffff?text=Viva'" alt="لوجو Viva" class="w-14 h-14 rounded-full object-contain bg-white border-2 border-amber-400 shadow-md p-0.5 cursor-pointer select-none" title="اضغطي 5 مرات لفتح الإعدادات">
+            <div>
+                <h1 id="pageTitleDisplay" class="text-xl sm:text-2xl font-black text-pink-600">Viva Gifts & Handmaid</h1>
+                <p class="text-xs sm:text-sm text-amber-700 font-semibold">لفّي العجلة واكسبي هدية فورية! 🎁</p>
+            </div>
+        </div>
+        <button id="toggleSettingsBtn" class="hidden px-4 py-2 bg-pink-100 hover:bg-pink-200 text-pink-800 rounded-xl text-sm font-bold transition flex items-center gap-2 border border-pink-300">
+            <span>⚙️</span> إعدادات الهدايا والماسنجر
+        </button>
+    </header>
+
+    <main class="w-full max-w-5xl flex flex-col lg:flex-row items-center justify-center gap-8 flex-1">
+        <div class="relative flex flex-col items-center justify-center">
+            <div class="z-20 -mb-5 pointer-shadow">
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 22L3 6H21L12 22Z" fill="#d97706" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+            </div>
+
+            <div class="relative w-[300px] h-[300px] sm:w-[400px] sm:h-[400px] rounded-full p-2 bg-gradient-to-tr from-amber-500 via-yellow-200 to-pink-500 wheel-shadow flex items-center justify-center">
+                <canvas id="wheelCanvas" class="w-full h-full rounded-full"></canvas>
+                <div class="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white border-4 border-amber-400 shadow-2xl overflow-hidden flex items-center justify-center z-10 pointer-events-none p-1">
+                    <img id="centerLogo" src="70804.png" onerror="this.src='https://placehold.co/100x100/e11d48/ffffff?text=Viva'" alt="لوجو" class="w-full h-full object-contain">
+                </div>
+            </div>
+
+            <button id="spinBtn" class="mt-8 px-12 py-4 bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-500 hover:to-rose-400 text-white font-black text-xl rounded-full shadow-xl transition transform active:scale-95 spin-btn-anim disabled:opacity-50 disabled:cursor-not-allowed disabled:animate-none">
+                لفّي العجلة الآن 🎲
+            </button>
+        </div>
+
+        <aside id="settingsPanel" class="hidden w-full lg:w-96 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-pink-200 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-pink-100 pb-2 mb-4">
+                <h2 class="text-lg font-bold text-pink-600">تخصيص عجلة Viva</h2>
+                <button id="closeSettingsBtn" class="text-xs px-2.5 py-1 bg-pink-50 hover:bg-pink-100 text-pink-700 rounded-lg font-bold">إخفاء</button>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-bold text-slate-700 mb-1">اسم البيدج / الجروب:</label>
+                <input type="text" id="pageTitleInput" value="Viva Gifts & Handmaid" class="w-full px-3 py-2 bg-pink-50 border border-pink-200 rounded-xl text-slate-800 focus:outline-none focus:border-pink-500">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-bold text-slate-700 mb-1">رابط أو يوزرنيم الماسنجر:</label>
+                <input type="text" id="messengerUserInput" placeholder="مثلاً: VivaGiftsPage أو رابط كامل" class="w-full px-3 py-2 bg-pink-50 border border-pink-200 rounded-xl text-slate-800 focus:outline-none focus:border-pink-500" dir="ltr">
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-bold text-slate-700 mb-1">تغيير اللوجو (من جهازك):</label>
+                <input type="file" id="logoUpload" accept="image/*" class="w-full text-sm text-slate-600 file:mr-0 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-pink-500 file:text-white hover:file:bg-pink-600 cursor-pointer">
+            </div>
+
+            <div class="mb-3">
+                <label class="block text-sm font-bold text-slate-700 mb-1">إضافة هدية / جائزة:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="newPrizeInput" placeholder="مثلاً: خصم 20%" class="flex-1 px-3 py-2 bg-pink-50 border border-pink-200 rounded-xl text-slate-800 focus:outline-none focus:border-pink-500">
+                    <button id="addPrizeBtn" type="button" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl transition">+</button>
+                </div>
+            </div>
+
+            <div class="max-h-48 overflow-y-auto space-y-2 pr-1" id="prizesList"></div>
+
+            <button id="resetBtn" type="button" class="mt-4 w-full py-2 bg-pink-100 hover:bg-pink-200 text-xs text-pink-700 font-bold rounded-xl transition">إعادة ضبط الهدايا الافتراضية</button>
+            <button id="resetSpinLimitBtn" type="button" class="mt-2 w-full py-2 bg-amber-100 hover:bg-amber-200 text-xs text-amber-800 font-bold rounded-xl transition">🔄 السماح باللف مرة أخرى (للتجربة)</button>
+
+            <div class="mt-4 pt-3 border-t border-pink-100">
+                <label class="block text-xs font-bold text-slate-600 mb-1">🔒 وضع الأدمن (لف بلا حدود لكِ فقط):</label>
+                <div class="flex gap-2">
+                    <input type="password" id="adminPinInput" placeholder="كلمة السر (2025)" class="flex-1 px-3 py-1.5 bg-pink-50 border border-pink-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-pink-500">
+                    <button id="adminLoginBtn" type="button" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition">تفعيل</button>
+                </div>
+                <p id="adminStatusText" class="text-[11px] font-bold mt-1 hidden"></p>
+            </div>
+        </aside>
+    </main>
+
+    <div id="winnerModal" class="fixed inset-0 bg-pink-950/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white border-4 border-amber-400 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl transform scale-95 transition-transform duration-300" id="winnerModalContent">
+            <div class="text-5xl mb-2">🎉</div>
+            <h3 class="text-2xl font-black text-pink-600 mb-1">مبرووووك يا قمر!</h3>
+            <p class="text-sm text-slate-500 mb-4 font-semibold">لقد ربحتِ الجائزة التالية من Viva:</p>
+            <div id="winnerPrizeText" class="text-2xl sm:text-3xl font-black text-amber-600 bg-pink-50 py-4 px-3 rounded-2xl border-2 border-pink-200 mb-5">-</div>
+
+            <p id="copyNotice" class="text-xs text-emerald-600 font-bold mb-3 hidden">✅ تم نسخ رسالة الجائزة! الصقيها في الشات الآن.</p>
+
+            <a id="sendMessengerBtn" href="https://www.facebook.com/share/1A2HUk3AAH/" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black rounded-xl shadow-lg transition flex items-center justify-center gap-2 mb-3 no-underline">
+                استلمي جائزتك على ماسنجر
+            </a>
+
+            <button id="closeModalBtn" type="button" class="w-full py-2.5 bg-pink-100 hover:bg-pink-200 text-pink-700 font-bold rounded-xl transition text-sm">إغلاق</button>
+        </div>
+    </div>
+
+    <footer class="mt-6 text-xs text-pink-700/70 text-center font-semibold">
+        Viva Gifts & Handmaid - حظ سعيد للجميع ✨
+    </footer>
+
+    <script>
+        const defaultPrizes = [
+            "خصم 10%", "شحن مجاني", "حظ أوفر", "هدية مفاجئة",
+            "خصم 25%", "قسيمة شراء 50ج", "لفة إضافية", "قطعة مجانية"
+        ];
+        const sliceColors = [
+            "#e11d48", "#f59e0b", "#db2777", "#d97706",
+            "#be185d", "#fbbf24", "#f43f5e", "#b45309"
+        ];
+
+        let prizes = JSON.parse(localStorage.getItem('wheel_prizes')) || [...defaultPrizes];
+        let savedTitle = localStorage.getItem('wheel_title') || "Viva Gifts & Handmaid";
+        let savedMessenger = localStorage.getItem('wheel_messenger') || "https://www.facebook.com/share/1A2HUk3AAH/";
+        let savedLogo = localStorage.getItem('wheel_logo') || null;
+        let hasSpun = localStorage.getItem('wheel_has_spun') === 'true';
+        let lastWonPrize = localStorage.getItem('wheel_won_prize') || "";
+        const ADMIN_PIN = "2025";
+        let isAdmin = localStorage.getItem('wheel_is_admin') === 'true';
+
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const pageTitleInput = document.getElementById('pageTitleInput');
+        const pageTitleDisplay = document.getElementById('pageTitleDisplay');
+        const messengerUserInput = document.getElementById('messengerUserInput');
+        const logoUpload = document.getElementById('logoUpload');
+        const headerLogo = document.getElementById('headerLogo');
+        const centerLogo = document.getElementById('centerLogo');
+        const newPrizeInput = document.getElementById('newPrizeInput');
+        const addPrizeBtn = document.getElementById('addPrizeBtn');
+        const prizesList = document.getElementById('prizesList');
+        const resetBtn = document.getElementById('resetBtn');
+        const resetSpinLimitBtn = document.getElementById('resetSpinLimitBtn');
+        const adminPinInput = document.getElementById('adminPinInput');
+        const adminLoginBtn = document.getElementById('adminLoginBtn');
+        const adminStatusText = document.getElementById('adminStatusText');
+        const winnerModal = document.getElementById('winnerModal');
+        const winnerModalContent = document.getElementById('winnerModalContent');
+        const winnerPrizeText = document.getElementById('winnerPrizeText');
+        const sendMessengerBtn = document.getElementById('sendMessengerBtn');
+        const copyNotice = document.getElementById('copyNotice');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        let currentRotation = 0;
+        let isSpinning = false;
+        let lastSliceIndex = -1;
+        let audioCtx = null;
+
+        function getMessengerUrl() {
+            const val = (messengerUserInput.value || savedMessenger || "").trim();
+            if (!val) return "https://www.facebook.com/share/1A2HUk3AAH/";
+            if (val.startsWith("http://") || val.startsWith("https://")) return val;
+            return `https://m.me/${val.replace(/^@/, "")}`;
+        }
+
+        function playTickSound() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.05);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.12);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.12 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + i * 0.12);
+                    osc.stop(audioCtx.currentTime + i * 0.12 + 0.35);
+                });
+            } catch (e) {}
+        }
+
+        function resizeAndDrawWheel() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawWheel(rect.width, rect.height);
+        }
+
+        function drawWheel(width, height) {
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(centerX, centerY) - 2;
+            const numSlices = prizes.length;
+            if (numSlices === 0) return;
+            const arc = (2 * Math.PI) / numSlices;
+
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < numSlices; i++) {
+                const angle = currentRotation + i * arc;
+                ctx.beginPath();
+                ctx.fillStyle = sliceColors[i % sliceColors.length];
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arc);
+                ctx.lineTo(centerX, centerY);
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffffff";
+                const fontSize = numSlices > 10 ? 12 : (width < 320 ? 13 : 16);
+                ctx.font = `bold ${fontSize}px Cairo, sans-serif`;
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.shadowBlur = 4;
+                const text = prizes[i].length > 16 ? prizes[i].substring(0, 15) + "…" : prizes[i];
+                ctx.fillText(text, radius - 18, 5);
+                ctx.restore();
+            }
+        }
+
+        function checkSpinLimit() {
+            if (isAdmin) {
+                spinBtn.disabled = false;
+                spinBtn.classList.add('spin-btn-anim');
+                spinBtn.textContent = "لفّي العجلة الآن (وضع الأدمن) 👑";
+                adminStatusText.textContent = "✅ وضع الأدمن مفعّل: يمكنكِ اللف بلا حدود";
+                adminStatusText.className = "text-[11px] font-bold mt-1 text-emerald-600";
+                adminStatusText.classList.remove('hidden');
+                adminLoginBtn.textContent = "إيقاف";
+            } else if (hasSpun) {
+                spinBtn.disabled = true;
+                spinBtn.classList.remove('spin-btn-anim');
+                spinBtn.textContent = lastWonPrize ? `لقد شاركتِ بالفعل! جائزتك: ${lastWonPrize}` : "لقد شاركتِ بالفعل (لفة واحدة لكل شخص)";
+                adminStatusText.classList.add('hidden');
+                adminLoginBtn.textContent = "تفعيل";
+            } else {
+                spinBtn.disabled = false;
+                spinBtn.classList.add('spin-btn-anim');
+                spinBtn.textContent = "لفّي العجلة الآن 🎲";
+                adminStatusText.classList.add('hidden');
+                adminLoginBtn.textContent = "تفعيل";
+            }
+        }
+
+        function spinWheel() {
+            if (isSpinning || prizes.length < 2 || (hasSpun && !isAdmin)) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+
+            const spinDuration = 4500 + Math.random() * 1500;
+            const totalRotation = (Math.PI * 2 * (6 + Math.random() * 4)) + (Math.random() * Math.PI * 2);
+            const startRotation = currentRotation;
+            const startTime = performance.now();
+
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+                currentRotation = startRotation + totalRotation * easeOutCubic(progress);
+
+                const numSlices = prizes.length;
+                const arc = (2 * Math.PI) / numSlices;
+                const pointerAngle = (Math.PI * 1.5 - (currentRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                const currentSliceIndex = Math.floor(pointerAngle / arc) % numSlices;
+
+                if (currentSliceIndex !== lastSliceIndex) {
+                    playTickSound();
+                    lastSliceIndex = currentSliceIndex;
+                }
+
+                const rect = canvas.getBoundingClientRect();
+                drawWheel(rect.width, rect.height);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    announceWinner(currentSliceIndex);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function announceWinner(index) {
+            const prize = prizes[index];
+            const isExtraSpin = prize.includes("لفة إضافية") || prize.includes("لفة اضافية");
+
+            winnerPrizeText.textContent = prize;
+            copyNotice.classList.add('hidden');
+            sendMessengerBtn.href = getMessengerUrl();
+
+            if (isExtraSpin && !isAdmin) {
+                hasSpun = false;
+                localStorage.removeItem('wheel_has_spun');
+                localStorage.removeItem('wheel_won_prize');
+                sendMessengerBtn.classList.add('hidden');
+                closeModalBtn.textContent = "لفّي مرة تانية الآن 🎲";
+            } else {
+                lastWonPrize = prize;
+                if (!isAdmin) {
+                    hasSpun = true;
+                    localStorage.setItem('wheel_has_spun', 'true');
+                    localStorage.setItem('wheel_won_prize', prize);
+                }
+                sendMessengerBtn.classList.remove('hidden');
+                closeModalBtn.textContent = isAdmin ? "لفّي مرة تانية 👑" : "إغلاق";
+            }
+
+            checkSpinLimit();
+
+            winnerModal.classList.remove('hidden');
+            winnerModal.classList.add('flex');
+            setTimeout(() => {
+                winnerModalContent.classList.remove('scale-95');
+                winnerModalContent.classList.add('scale-100');
+            }, 10);
+
+            playWinSound();
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 140,
+                    spread: 75,
+                    colors: ['#e11d48', '#f59e0b', '#fbbf24', '#ec4899'],
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        sendMessengerBtn.addEventListener('click', () => {
+            const msg = `مرحباً ${pageTitleDisplay.textContent} 💕\nلقد لعبت عجلة الحظ وربحت: *${lastWonPrize}* 🎁\nأريد تأكيد جائزتي!`;
+            const textArea = document.createElement("textarea");
+            textArea.value = msg;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                copyNotice.classList.remove('hidden');
+            } catch (err) {}
+            document.body.removeChild(textArea);
+        });
+
+        function renderPrizesList() {
+            prizesList.innerHTML = '';
+            prizes.forEach((prize, index) => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between bg-pink-50 px-3 py-2 rounded-xl border border-pink-200';
+                item.innerHTML = `
+                    <span class="text-sm text-slate-800 font-semibold truncate flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full inline-block" style="background:${sliceColors[index % sliceColors.length]}"></span>
+                        ${prize}
+                    </span>
+                    <button type="button" class="text-rose-500 hover:text-rose-700 font-bold text-sm px-2" onclick="removePrize(${index})">✕</button>
+                `;
+                prizesList.appendChild(item);
+            });
+            localStorage.setItem('wheel_prizes', JSON.stringify(prizes));
+            resizeAndDrawWheel();
+        }
+
+        window.removePrize = function(index) {
+            if (prizes.length <= 2) return;
+            prizes.splice(index, 1);
+            renderPrizesList();
+        };
+
+        addPrizeBtn.addEventListener('click', () => {
+            const val = newPrizeInput.value.trim();
+            if (!val) return;
+            prizes.push(val);
+            newPrizeInput.value = '';
+            renderPrizesList();
+        });
+
+        newPrizeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addPrizeBtn.click();
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            prizes = [...defaultPrizes];
+            renderPrizesList();
+        });
+
+        resetSpinLimitBtn.addEventListener('click', () => {
+            hasSpun = false;
+            lastWonPrize = "";
+            localStorage.removeItem('wheel_has_spun');
+            localStorage.removeItem('wheel_won_prize');
+            checkSpinLimit();
+        });
+
+        pageTitleInput.addEventListener('input', () => {
+            savedTitle = pageTitleInput.value.trim() || "Viva Gifts & Handmaid";
+            pageTitleDisplay.textContent = savedTitle;
+            localStorage.setItem('wheel_title', savedTitle);
+        });
+
+        messengerUserInput.addEventListener('input', () => {
+            savedMessenger = messengerUserInput.value.trim();
+            localStorage.setItem('wheel_messenger', savedMessenger);
+        });
+
+        logoUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                savedLogo = reader.result;
+                headerLogo.src = savedLogo;
+                centerLogo.src = savedLogo;
+                try { localStorage.setItem('wheel_logo', savedLogo); } catch (err) {}
+            };
+            reader.readAsDataURL(file);
+        });
+
+        adminLoginBtn.addEventListener('click', () => {
+            if (isAdmin) {
+                isAdmin = false;
+                localStorage.setItem('wheel_is_admin', 'false');
+                checkSpinLimit();
+                return;
+            }
+            if (adminPinInput.value.trim() === ADMIN_PIN) {
+                isAdmin = true;
+                localStorage.setItem('wheel_is_admin', 'true');
+                adminPinInput.value = '';
+                checkSpinLimit();
+            } else {
+                adminStatusText.textContent = "❌ كلمة السر غير صحيحة";
+                adminStatusText.className = "text-[11px] font-bold mt-1 text-rose-600";
+                adminStatusText.classList.remove('hidden');
+            }
+        });
+
+        spinBtn.addEventListener('click', spinWheel);
+        toggleSettingsBtn.addEventListener('click', () => settingsPanel.classList.toggle('hidden'));
+        closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hidden'));
+
+        let logoClicks = 0;
+        let logoClickTimer = null;
+        headerLogo.addEventListener('click', () => {
+            logoClicks++;
+            clearTimeout(logoClickTimer);
+            logoClickTimer = setTimeout(() => { logoClicks = 0; }, 2000);
+            if (logoClicks >= 5) {
+                logoClicks = 0;
+                toggleSettingsBtn.classList.remove('hidden');
+                settingsPanel.classList.remove('hidden');
+            }
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            winnerModalContent.classList.remove('scale-100');
+            winnerModalContent.classList.add('scale-95');
+            setTimeout(() => {
+                winnerModal.classList.add('hidden');
+                winnerModal.classList.remove('flex');
+            }, 150);
+        });
+
+        window.addEventListener('resize', resizeAndDrawWheel);
+        window.addEventListener('load', () => {
+            pageTitleInput.value = savedTitle;
+            pageTitleDisplay.textContent = savedTitle;
+            messengerUserInput.value = savedMessenger;
+            if (savedLogo) {
+                headerLogo.src = savedLogo;
+                centerLogo.src = savedLogo;
+            }
+            checkSpinLimit();
+            renderPrizesList();
+        });
+    </script>
+</body>
+</html>
